@@ -18,33 +18,57 @@ VerifRand service still owns key custody, relay access and session ledgers;
 VerifDices owns dice definitions and calls VerifRand over HTTP. The
 cryptographic implementation and Python data model definitions are shared.
 
-## Build and install
+## Install
+
+Once the first version has been published on PyPI:
 
 ```bash
-python -m pip install '.[dev]'
+python -m pip install verifcrypto==0.1.0
+```
+
+[PyPI project](https://pypi.org/project/verifcrypto/) ·
+[Source and issues](https://github.com/verif-labs/VerifCrypto)
+
+For local development:
+
+```bash
+python -m pip install '.[dev]' build twine
 ruff check .
 ruff format --check .
 python -m pytest -q
+python -m build
+python -m twine check dist/*
 ```
 
-The Python wheel is distributed privately in a GHCR OCI image, not a running
-service or a GitHub source checkout. CI builds it with Buildah and publishes
-SHA / PR tags and, on main, the project version and latest. Update the version
-when releasing changed library code; downstream projects use a specific
-version instead of latest. The carrier contains only the wheel under
-`/wheels/` (no base operating system).
+Both the wheel and source distribution are normal Python packages. No
+container image, private registry, source checkout or network service is
+required to install or use the published package. CI tests on Python
+3.11–3.13 and builds the distributions without publishing from PRs.
 
-```bash
-podman build -t localhost/verifcrypto:0.1.0 .
-```
+## Release to PyPI
 
-After the PR is merged and CI publishes
-`ghcr.io/verif-labs/verifcrypto:0.1.0`, grant the VerifRand and VerifDices
-repositories **Read** access in the package's settings under **Manage Actions
-access**. Their workflow-scoped GITHUB_TOKENs can then authenticate to GHCR
-with packages: read. No cross-repository source checkout token is needed.
-Keep the package private. For local pulls, authenticate to GHCR using an
-authorized packages-read credential. Do not copy credentials into images.
+Use [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/).
+Before the first release, configure a pending GitHub publisher on PyPI:
+
+| Field | Value |
+| --- | --- |
+| PyPI project name | verifcrypto |
+| Owner | verif-labs |
+| Repository | VerifCrypto |
+| Workflow name | publish.yml |
+| Environment | pypi |
+
+Create the `pypi` environment on GitHub (optionally configure approval and
+branch/tag protection). Once merged to main, create a GitHub Release
+`v0.1.0` or manually run **Publish to PyPI** on main. The release tag must
+match the version in pyproject.toml and identify a commit on main. This
+workflow reruns tests and distribution checks and grants OIDC permission
+only to its isolated publish job. No PyPI API token is needed. A version
+cannot be replaced; increment the project version for subsequent releases.
+
+VerifRand and VerifDices install the specific published version directly
+through pip. Do not rerun their new builds until the project/version is
+published by the trusted workflow.
 
 ## Compatibility and security
 

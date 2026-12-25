@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "verifcrypto"
-version = "0.1.1"
+version = "0.1.2"
 description = "Shared cryptographic verification and protocols for VerifLabs"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -18,6 +18,7 @@ classifiers = [
 dependencies = [
   "py-arkworks-bls12381==0.5.0",
   "pycryptodome>=3.23,<4",
+  "py-ecc>=8,<9",
   "pydantic>=2.10,<3",
 ]
 
@@ -27,7 +28,7 @@ Repository = "https://github.com/verif-labs/VerifCrypto"
 Issues = "https://github.com/verif-labs/VerifCrypto/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "ruff>=0.11,<1", "py-ecc>=8,<9"]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
 
 [tool.setuptools.packages.find]
 include = ["verifcrypto*"]

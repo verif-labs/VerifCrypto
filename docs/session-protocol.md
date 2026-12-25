@@ -9,8 +9,11 @@ to know future outcomes after session initialization. See the [VerifRand threat 
 
 1. The caller chooses a unique ASCII context (1–160 characters from the
    permitted set: starts with an alphanumeric character; subsequent characters
-   alphanumeric or `_.:/-`) and a future round on the pinned drand Quicknet chain.
+   alphanumeric or `_.:/-`) and a future round on a pinned drand chain (Quicknet or Evmnet).
 2. POST `/api/v1/sessions` with `{"context":"game:123","round":35105605}`.
+   Optional `chain_hash` defaults to Quicknet. For Evmnet set it to
+   `04f1e9062b8a81f848fded9c12306733282b2727ecced50032187751166ec8c3`.
+   The same selected chain hash is included in all commitment and draw inputs.
    New requests must be committed within ten seconds before the scheduled
    round. The server creates a fresh P-256 key pair using the OS-backed RNG,
    persists the private scalar, and returns a receipt with its public key
@@ -35,11 +38,15 @@ to know future outcomes after session initialization. See the [VerifRand threat 
    and compare the entire observed receipt.
 3. Before the round's scheduled time, participants independently observe and
    agree on that receipt and refuse replacements. Identical commit requests
-   return the original receipt; different rounds with the same context are
+   return the original receipt; different rounds or chains with the same context are
    rejected. Afterward, GET `/api/v1/sessions/{id}?wait=true` resolves the
    exact round. The public session anchor is `{"receipt":...,"beacon":...}`.
-   Validate the beacon exactly as in the [standalone protocol](protocol.md).
-   Never substitute another round or key on failure. GET may return pending
+   Validate Quicknet as in the [standalone protocol](protocol.md). For Evmnet,
+   pin the Evmnet public key and genesis from VerifCrypto; the uncompressed
+   64-byte BN254 G1 signature signs Keccak-256(uint64 big-endian round)
+   using RFC 9380 SVDW / Keccak-256 and the Evmnet DST. Randomness is
+   SHA-256 of the signature bytes on either chain.
+   Never substitute another chain, round or key on failure. GET may return pending
    or 503 while the round is unavailable.
 4. Save the verified anchor. Subsequent requests do not fetch drand: the same
    signed beacon is retained in the database and returned in each draw proof.

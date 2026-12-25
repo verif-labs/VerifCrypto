@@ -4,8 +4,8 @@ Shared offline cryptographic primitives, proof models and verification for
 VerifLabs. Extracted from VerifRand without changing any wire algorithms,
 Quicknet trust anchor, commitment bytes, randomness mapping or VRF proofs.
 
-- `verifcrypto.drand`: pinned Quicknet constants, round calculation, native
-  Arkworks BLS verification.
+- `verifcrypto.drand`: pinned Quicknet and Evmnet constants, deterministic earliest-beacon
+  selection, native Arkworks BLS12-381 and py-ecc BN254 verification.
 - `verifcrypto.vrf`: RFC 9381 ECVRF-P256-SHA256-TAI key generation, proof
   construction and verification (no network calls).
 - `verifcrypto.protocol`: standalone request, receipt, proof, SHA-256
@@ -21,15 +21,19 @@ cryptographic implementation and Python data model definitions are shared.
 ## Install
 
 Requires Python 3.13 or newer. CI tests Python **3.13, 3.14 and 3.15**.
-VerifCrypto 0.1.1 uses the same pinned native Arkworks backend on all three
-versions; py-ecc is only an independent development-test reference. The
-Quicknet signature scheme, VRF, proof formats and verification rules have
-not changed.
+VerifCrypto 0.1.2 retains the native Arkworks backend for Quicknet and adds
+Evmnet validation with py-ecc BN254 pairings and RFC 9380 SVDW / Keccak-256.
+The Quicknet commitment IDs and VRF derivation are unchanged. Session requests
+may explicitly select either pinned chain; standalone requests remain Quicknet.
+The Evmnet verification path is tested against a public mainnet signature from
+[drand-client](https://github.com/drand/drand-client/blob/master/test/beacon-verification.test.ts).
+BN254 verification is slower than the native Quicknet path; successful signature
+checks are cached by key, round and signature.
 
 Install the published package from PyPI:
 
 ```bash
-python -m pip install verifcrypto==0.1.1
+python -m pip install verifcrypto==0.1.2
 ```
 
 [PyPI project](https://pypi.org/project/verifcrypto/) ·
@@ -66,13 +70,13 @@ If the publisher is not already configured, configure a GitHub publisher on PyPI
 
 Create the `pypi` environment on GitHub (optionally configure approval and
 branch/tag protection). Once merged to main, create a GitHub Release
-`v0.1.1` or manually run **Publish to PyPI** on main. The release tag must
+`v0.1.2` or manually run **Publish to PyPI** on main. The release tag must
 match the version in pyproject.toml and identify a commit on main. This
 workflow reruns tests and distribution checks and grants OIDC permission
 only to its isolated publish job. No PyPI API token is needed. A version
 cannot be replaced; increment the project version for subsequent releases.
 
-VerifRand and VerifDices install the specific published version directly
+VerifRand, VerifDices, Parchis and VerifAudit install the specific published version directly
 through pip. Do not rerun their new builds until the project/version is
 published by the trusted workflow.
 
@@ -80,7 +84,7 @@ published by the trusted workflow.
 
 [Standalone protocol](docs/protocol.md) and [session protocol](docs/session-protocol.md)
 define the existing wire format. Checks use RFC 9381 known-answer vectors,
-historical Quicknet signatures, independent py-ecc cross-checks, invalid-proof
+historical Quicknet and Evmnet signatures, independent py-ecc cross-checks, invalid-proof
 tests and deterministic integer derivation vectors.
 
 This is a prototype, not independently security audited. A proof establishes

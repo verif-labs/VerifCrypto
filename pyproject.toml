@@ -4,13 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "verifcrypto"
-version = "0.1.0"
+version = "0.1.1"
 description = "Shared cryptographic verification and protocols for VerifLabs"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 license = "Apache-2.0"
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
 dependencies = [
-  "pyblst==0.3.15",
+  "py-arkworks-bls12381==0.5.0",
   "pycryptodome>=3.23,<4",
   "pydantic>=2.10,<3",
 ]
@@ -28,7 +34,7 @@ include = ["verifcrypto*"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

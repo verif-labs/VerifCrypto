@@ -45,9 +45,11 @@ big-endian integer), using RFC 9380 hash-to-G1 with SHA-256 and DST
 `BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_`.
 Check that the 32-byte randomness equals SHA-256(signature bytes).
 Reject mismatched rounds, even if their BLS signatures are valid. The runtime
-uses pinned pyblst 0.3.15 (native BLST); its point decompression validates
-subgroup membership and we additionally reject infinity and noncanonical
-encodings. Development tests cross-check real beacons using py-ecc.
+uses pinned Arkworks bindings (py-arkworks-bls12381 0.5.0) on Python 3.13,
+3.14 and 3.15. Checked point decompression validates subgroup membership;
+we additionally reject infinity and noncanonical encodings. Development tests
+cross-check hash-to-curve and real beacons using the independent py-ecc
+implementation. The wire protocol is unchanged.
 
 ## Deterministic derivation
 

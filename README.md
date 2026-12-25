@@ -5,7 +5,7 @@ VerifLabs. Extracted from VerifRand without changing any wire algorithms,
 Quicknet trust anchor, commitment bytes, randomness mapping or VRF proofs.
 
 - `verifcrypto.drand`: pinned Quicknet constants, round calculation, native
-  BLST BLS verification.
+  Arkworks BLS verification.
 - `verifcrypto.vrf`: RFC 9381 ECVRF-P256-SHA256-TAI key generation, proof
   construction and verification (no network calls).
 - `verifcrypto.protocol`: standalone request, receipt, proof, SHA-256
@@ -20,10 +20,16 @@ cryptographic implementation and Python data model definitions are shared.
 
 ## Install
 
-Once the first version has been published on PyPI:
+Requires Python 3.13 or newer. CI tests Python **3.13, 3.14 and 3.15**.
+VerifCrypto 0.1.1 uses the same pinned native Arkworks backend on all three
+versions; py-ecc is only an independent development-test reference. The
+Quicknet signature scheme, VRF, proof formats and verification rules have
+not changed.
+
+Install the published package from PyPI:
 
 ```bash
-python -m pip install verifcrypto==0.1.0
+python -m pip install verifcrypto==0.1.1
 ```
 
 [PyPI project](https://pypi.org/project/verifcrypto/) ·
@@ -43,12 +49,12 @@ python -m twine check dist/*
 Both the wheel and source distribution are normal Python packages. No
 container image, private registry, source checkout or network service is
 required to install or use the published package. CI tests on Python
-3.11–3.13 and builds the distributions without publishing from PRs.
+3.13–3.15 and builds the distributions without publishing from PRs.
 
 ## Release to PyPI
 
 Use [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/).
-Before the first release, configure a pending GitHub publisher on PyPI:
+If the publisher is not already configured, configure a GitHub publisher on PyPI:
 
 | Field | Value |
 | --- | --- |
@@ -60,7 +66,7 @@ Before the first release, configure a pending GitHub publisher on PyPI:
 
 Create the `pypi` environment on GitHub (optionally configure approval and
 branch/tag protection). Once merged to main, create a GitHub Release
-`v0.1.0` or manually run **Publish to PyPI** on main. The release tag must
+`v0.1.1` or manually run **Publish to PyPI** on main. The release tag must
 match the version in pyproject.toml and identify a commit on main. This
 workflow reruns tests and distribution checks and grants OIDC permission
 only to its isolated publish job. No PyPI API token is needed. A version

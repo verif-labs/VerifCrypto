@@ -4,7 +4,7 @@ import hashlib
 import hmac
 from functools import lru_cache
 
-from pyblst import BlstP1Element, BlstP2Element, final_verify, miller_loop
+from py_arkworks_bls12381 import GT, G1Point, G2Point
 from pydantic import BaseModel, ConfigDict, Field
 
 CHAIN_HASH = "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971"
@@ -53,16 +53,18 @@ def future_round(now_ms: int, margin_ms: int = DEFAULT_MARGIN_MS) -> int:
 
 @lru_cache(maxsize=1)
 def _public_key_and_generator():
-    # pyblst uncompress enforces compressed encoding and prime-order subgroup
-    # membership (blst_p2_in_g2). Explicitly reject infinity and noncanonical bytes.
+    # Use checked decompression, and independently enforce subgroup membership,
+    # non-infinity and canonical encoding of the pinned G2 points.
     key_bytes = bytes.fromhex(PUBLIC_KEY)
-    public_key = BlstP2Element.uncompress(key_bytes)
-    generator = BlstP2Element.uncompress(G2_GENERATOR)
+    public_key = G2Point.from_compressed_bytes(key_bytes)
+    generator = G2Point.from_compressed_bytes(G2_GENERATOR)
     if (
-        public_key == BlstP2Element()
-        or public_key.compress() != key_bytes
-        or generator == BlstP2Element()
-        or generator.compress() != G2_GENERATOR
+        public_key == G2Point.identity()
+        or not public_key.is_in_subgroup()
+        or public_key.to_compressed_bytes() != key_bytes
+        or generator != G2Point()
+        or not generator.is_in_subgroup()
+        or generator.to_compressed_bytes() != G2_GENERATOR
     ):
         raise BeaconError("Invalid pinned public key or generator")
     return public_key, generator
@@ -71,17 +73,24 @@ def _public_key_and_generator():
 @lru_cache(maxsize=256)
 def _verify_signature(round_number: int, signature: bytes) -> None:
     try:
-        # Quicknet signatures are compressed G1 points. pyblst uncompress
-        # checks subgroup membership (blst_p1_in_g1). Reject infinity separately.
+        # Quicknet signatures are compressed G1 points. Never use unchecked
+        # decompression. Reject infinity, noncanonical encodings and points
+        # outside the prime-order subgroup before evaluating the pairing.
         if len(signature) != 48:
             raise BeaconError("Invalid G1 signature length")
-        point = BlstP1Element.uncompress(signature)
-        if point == BlstP1Element() or point.compress() != signature:
+        point = G1Point.from_compressed_bytes(signature)
+        if (
+            point == G1Point.identity()
+            or not point.is_in_subgroup()
+            or point.to_compressed_bytes() != signature
+        ):
             raise BeaconError("Invalid G1 signature point")
         message = hashlib.sha256(round_number.to_bytes(8, "big")).digest()
-        hashed = BlstP1Element.hash_to_group(message, DST)
+        hashed = G1Point.hash_to_curve(message, DST)
         public_key, generator = _public_key_and_generator()
-        if not final_verify(miller_loop(point, generator), miller_loop(hashed, public_key)):
+        # e(signature, generator) == e(H(message), public_key).
+        # Arkworks checks the product of the pairings against the identity.
+        if not GT.pairing_check([point, -hashed], [generator, public_key]):
             raise BeaconError("Invalid BLS signature")
     except (ValueError, AssertionError, OverflowError) as exc:
         raise BeaconError("Invalid BLS signature") from exc

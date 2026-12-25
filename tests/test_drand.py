@@ -1,10 +1,10 @@
 import hashlib
 
 import pytest
-from py_ecc.bls.g2_primitives import pubkey_to_G1, signature_to_G2, subgroup_check
+from py_arkworks_bls12381 import G1Point
+from py_ecc.bls.g2_primitives import G1_to_pubkey, pubkey_to_G1, signature_to_G2, subgroup_check
 from py_ecc.bls.hash_to_curve import hash_to_G1
 from py_ecc.optimized_bls12_381 import G2, pairing
-from pyblst import BlstP1Element
 
 from verifcrypto.drand import (
     DEFAULT_MARGIN_MS,
@@ -41,7 +41,9 @@ def test_tampered_randomness(beacon):
         "c0" + "00" * 47,  # Infinity
         "80" + "00" * 47,  # Point at x=0, outside the prime-order subgroup
         "00" * 48,  # Invalid encoding
-        BlstP1Element.hash_to_group(b"not the signed message", DST).compress().hex(),
+        "e0" + "00" * 47,  # Noncanonical infinity
+        "9f" + "ff" * 47,  # x exceeds the field modulus
+        G1_to_pubkey(hash_to_G1(b"not the signed message", DST, hashlib.sha256)).hex(),
     ],
 )
 def test_bad_signature_with_correct_digest(beacon, signature):
@@ -84,4 +86,5 @@ def test_native_matches_reference(beacon):
         assert subgroup_check(signature)
         message = hashlib.sha256(value.round.to_bytes(8, "big")).digest()
         hashed = hash_to_G1(message, DST, hashlib.sha256)
+        assert G1Point.hash_to_curve(message, DST).to_compressed_bytes() == G1_to_pubkey(hashed)
         assert pairing(G2, signature) == pairing(public_key, hashed)

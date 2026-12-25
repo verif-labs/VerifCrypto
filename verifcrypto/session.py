@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from verifcrypto import vrf
 from verifcrypto.drand import (
     CHAIN_HASH,
+    CHAINS,
     MAX_SAFE_INTEGER,
     Beacon,
     round_time_ms,
@@ -31,6 +32,13 @@ class SessionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     context: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,159}$")
     round: int = Field(ge=1, le=MAX_SAFE_INTEGER)
+    chain_hash: str = CHAIN_HASH
+
+    @model_validator(mode="after")
+    def known_chain(self):
+        if self.chain_hash not in CHAINS:
+            raise ValueError("Unsupported session chain")
+        return self
 
 
 class SessionReceipt(BaseModel):
@@ -82,21 +90,21 @@ class SessionStatus(BaseModel):
 
 def session_commitment(request: SessionRequest, public_key: str) -> str:
     payload = {
-        **request.model_dump(),
+        **request.model_dump(exclude={"chain_hash"}),
         "public_key": public_key,
-        "chain_hash": CHAIN_HASH,
+        "chain_hash": request.chain_hash,
         "algorithm": SESSION_ALGORITHM,
     }
     return hashlib.sha256(canonical_bytes(payload)).hexdigest()
 
 
 def verify_session_receipt(receipt: SessionReceipt) -> None:
-    if receipt.chain_hash != CHAIN_HASH or receipt.algorithm != SESSION_ALGORITHM:
+    if receipt.chain_hash != receipt.request.chain_hash or receipt.algorithm != SESSION_ALGORITHM:
         raise ValueError("Unsupported session chain or algorithm")
     vrf.validate_public_key(bytes.fromhex(receipt.public_key))
     if not hmac.compare_digest(receipt.id, session_commitment(receipt.request, receipt.public_key)):
         raise ValueError("Invalid session commitment")
-    if receipt.scheduled_at_ms != round_time_ms(receipt.request.round):
+    if receipt.scheduled_at_ms != round_time_ms(receipt.request.round, receipt.chain_hash):
         raise ValueError("Invalid session round time")
     if not 0 <= receipt.committed_at_ms < receipt.scheduled_at_ms:
         raise ValueError("Invalid claimed session commitment time")
@@ -106,7 +114,7 @@ def verify_session_anchor(anchor: SessionAnchor, expected: SessionReceipt | None
     verify_session_receipt(anchor.receipt)
     if expected is not None and anchor.receipt != expected:
         raise ValueError("Session receipt changed")
-    verify_beacon(anchor.beacon, anchor.receipt.request.round)
+    verify_beacon(anchor.beacon, anchor.receipt.request.round, anchor.receipt.chain_hash)
 
 
 def draw_input(anchor: SessionAnchor, request: SessionDrawRequest) -> bytes:
@@ -115,7 +123,7 @@ def draw_input(anchor: SessionAnchor, request: SessionDrawRequest) -> bytes:
             **request.model_dump(),
             "session_id": anchor.receipt.id,
             "round": anchor.receipt.request.round,
-            "chain_hash": CHAIN_HASH,
+            "chain_hash": anchor.receipt.chain_hash,
             "randomness": anchor.beacon.randomness,
             "algorithm": SESSION_ALGORITHM,
         }

@@ -39,7 +39,7 @@ EVMNET_PUBLIC_KEY = (
 EVMNET_GENESIS_MS = 1727521075000
 EVMNET_SCHEME = "bls-bn254-unchained-on-g1"
 CHAINS = (CHAIN_HASH, EVMNET_HASH)
-PARCHIS_MARGIN_MS = 500
+DEFAULT_SELECTION_MARGIN_MS = 500
 _EVM_LOCK = Lock()
 
 
@@ -117,7 +117,7 @@ class BeaconSelection(BaseModel):
         return self
 
 
-def select_beacon(now_ms: int, margin_ms: int = PARCHIS_MARGIN_MS) -> BeaconSelection:
+def select_beacon(now_ms: int, margin_ms: int = DEFAULT_SELECTION_MARGIN_MS) -> BeaconSelection:
     chain, number = next_beacon(now_ms, margin_ms)
     return BeaconSelection(
         selected_at_ms=now_ms, margin_ms=margin_ms, chain_hash=chain, round=number

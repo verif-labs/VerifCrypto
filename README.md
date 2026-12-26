@@ -21,7 +21,7 @@ cryptographic implementation and Python data model definitions are shared.
 ## Install
 
 Requires Python 3.13 or newer. CI tests Python **3.13, 3.14 and 3.15**.
-VerifCrypto 0.1.2 retains the native Arkworks backend for Quicknet and adds
+VerifCrypto 0.1.3 retains the native Arkworks backend for Quicknet and adds
 Evmnet validation with py-ecc BN254 pairings and RFC 9380 SVDW / Keccak-256.
 The Quicknet commitment IDs and VRF derivation are unchanged. Session requests
 may explicitly select either pinned chain; standalone requests remain Quicknet.
@@ -33,7 +33,7 @@ checks are cached by key, round and signature.
 Install the published package from PyPI:
 
 ```bash
-python -m pip install verifcrypto==0.1.2
+python -m pip install verifcrypto==0.1.3
 ```
 
 [PyPI project](https://pypi.org/project/verifcrypto/) ·
@@ -70,7 +70,7 @@ If the publisher is not already configured, configure a GitHub publisher on PyPI
 
 Create the `pypi` environment on GitHub (optionally configure approval and
 branch/tag protection). Once merged to main, create a GitHub Release
-`v0.1.2` or manually run **Publish to PyPI** on main. The release tag must
+`v0.1.3` or manually run **Publish to PyPI** on main. The release tag must
 match the version in pyproject.toml and identify a commit on main. This
 workflow reruns tests and distribution checks and grants OIDC permission
 only to its isolated publish job. No PyPI API token is needed. A version
@@ -95,3 +95,13 @@ must agree on a receipt before that round and enforce the expected index and
 range. No private keys or live credentials are packaged.
 
 Apache-2.0. Part of VerifLabs.
+
+
+### Automatic session allocation
+
+`verifcrypto.allocation` defines the public, versioned group allocation and
+receipt verification. The allocation ID binds the group and deterministic
+first eligible beacon selection (including the claimed selection time and
+margin). Each independent session receipt binds that ID in its context.
+Verifiers can check the policy and receipt linkage without trusting a
+caller-selected network. Claimed timestamps are not independent timestamps.
